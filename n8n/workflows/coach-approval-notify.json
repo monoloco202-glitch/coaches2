@@ -1,0 +1,24 @@
+{
+  "name": "Notify Admin — New Coach Pending",
+  "nodes": [
+    {
+      "name": "Coach Pending Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "parameters": {
+        "path": "coach-pending",
+        "httpMethod": "POST",
+        "responseMode": "onReceived"
+      }
+    },
+    {
+      "name": "Notify Admin",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{$env.BOT_TOKEN}}/sendMessage",
+        "jsonParameters": true,
+        "bodyParametersJson": "={\"chat_id\": {{$env.ADMIN_TELEGRAM_ID}}, \"text\": \"Nuevo coach pendiente de aprobación:\\nNombre: {{ $json.coach_name }}\\nTelegram ID: {{ $json.telegram_id }}\\n\\nAprobar: /aprobar {{ $json.telegram_id }}\\nRechazar: /rechazar {{ $json.telegram_id }}\"}"
+      }
+    }
+  ]
+}
