@@ -1,8 +1,8 @@
 import httpx
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram import Update
 from telegram.ext import (
     ContextTypes, CommandHandler, MessageHandler,
-    ConversationHandler, CallbackQueryHandler, filters
+    ConversationHandler, filters
 )
 from sqlalchemy import select
 from bot.db.connection import AsyncSessionLocal
@@ -134,6 +134,8 @@ async def handle_session_request(update: Update, ctx: ContextTypes.DEFAULT_TYPE)
             )
             return
 
+        # Accept path
+        session.status = SessionStatus.active
         await db.commit()
         await query.edit_message_text(f"Sesión aceptada con {client.display_name}. Podés empezar a escribir.")
         await ctx.bot.send_message(
