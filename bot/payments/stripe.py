@@ -27,8 +27,8 @@ async def create_checkout_session(
             "quantity": 1,
         }],
         mode="payment",
-        success_url="https://t.me/your_bot_username?start=paid",
-        cancel_url="https://t.me/your_bot_username",
+        success_url=f"https://t.me/{settings.BOT_USERNAME}?start=paid",
+        cancel_url=f"https://t.me/{settings.BOT_USERNAME}",
         metadata={
             "user_telegram_id": str(user_telegram_id),
             "tokens": str(tokens),
