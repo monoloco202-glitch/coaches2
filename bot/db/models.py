@@ -42,7 +42,7 @@ class User(Base):
     __tablename__ = "users"
     id = Column(Integer, primary_key=True)
     telegram_id = Column(BigInteger, unique=True, nullable=False)
-    role = Column(SAEnum(UserRole), nullable=False)
+    role = Column(SAEnum(UserRole, native_enum=False), nullable=False)
     username = Column(String, nullable=True)
     display_name = Column(String, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
@@ -56,7 +56,7 @@ class Coach(Base):
     bio = Column(String, nullable=False)
     photo_file_id = Column(String, nullable=True)
     tokens_per_message = Column(Integer, nullable=False)
-    status = Column(SAEnum(CoachStatus), default=CoachStatus.pending, nullable=False)
+    status = Column(SAEnum(CoachStatus, native_enum=False), default=CoachStatus.pending, nullable=False)
     approved_at = Column(DateTime(timezone=True), nullable=True)
     approved_by = Column(Integer, ForeignKey("users.id"), nullable=True)
 
@@ -66,7 +66,7 @@ class TokenBalance(Base):
     id = Column(Integer, primary_key=True)
     user_id = Column(Integer, ForeignKey("users.id"), unique=True, nullable=False)
     balance = Column(Integer, default=0, nullable=False)
-    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
 
 class TokenLedger(Base):
@@ -74,7 +74,7 @@ class TokenLedger(Base):
     id = Column(Integer, primary_key=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     delta = Column(Integer, nullable=False)
-    reason = Column(SAEnum(LedgerReason), nullable=False)
+    reason = Column(SAEnum(LedgerReason, native_enum=False), nullable=False)
     ref_id = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
@@ -82,9 +82,9 @@ class TokenLedger(Base):
 class Session(Base):
     __tablename__ = "sessions"
     id = Column(Integer, primary_key=True)
-    client_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    coach_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    status = Column(SAEnum(SessionStatus), default=SessionStatus.active, nullable=False)
+    client_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    coach_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    status = Column(SAEnum(SessionStatus, native_enum=False), default=SessionStatus.active, nullable=False)
     started_at = Column(DateTime(timezone=True), server_default=func.now())
     closed_at = Column(DateTime(timezone=True), nullable=True)
 
@@ -93,7 +93,7 @@ class Message(Base):
     __tablename__ = "messages"
     id = Column(Integer, primary_key=True)
     session_id = Column(Integer, ForeignKey("sessions.id"), nullable=False)
-    sender_role = Column(SAEnum(SenderRole), nullable=False)
+    sender_role = Column(SAEnum(SenderRole, native_enum=False), nullable=False)
     telegram_message_id = Column(Integer, nullable=False)
     tokens_charged = Column(Integer, default=0, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
