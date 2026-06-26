@@ -1,6 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
-from .models import TokenBalance, TokenLedger
+from .models import TokenBalance, TokenLedger, LedgerReason
 
 
 async def get_balance(db: AsyncSession, user_id: int) -> int:
@@ -15,7 +15,7 @@ async def credit(
     db: AsyncSession,
     user_id: int,
     amount: int,
-    reason: str,
+    reason: LedgerReason,
     ref_id: str | None = None,
 ) -> int:
     """Insert ledger entry and update balance. Returns new balance."""
@@ -40,7 +40,7 @@ async def debit(
     db: AsyncSession,
     user_id: int,
     amount: int,
-    reason: str,
+    reason: LedgerReason,
     ref_id: str | None = None,
 ) -> tuple[bool, int]:
     """Deduct tokens if sufficient balance. Returns (success, new_balance)."""
