@@ -104,6 +104,9 @@ async def suspender(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
         await update.message.reply_text("telegram_id debe ser número.")
         return
 
+    client_telegram_ids = []
+    coach_name_str = ""
+
     async with AsyncSessionLocal() as db:
         user = (await db.execute(
             select(User).where(User.telegram_id == target_tg_id)
@@ -118,6 +121,7 @@ async def suspender(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
             await update.message.reply_text("No tiene perfil de coach.")
             return
 
+        coach_name_str = coach.name
         coach.status = CoachStatus.suspended
         active_sessions = (await db.execute(
             select(Session).where(
@@ -131,13 +135,18 @@ async def suspender(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
             client = (await db.execute(
                 select(User).where(User.id == session.client_id)
             )).scalar_one()
-            await ctx.bot.send_message(
-                chat_id=client.telegram_id,
-                text="Tu sesión fue cerrada porque el coach fue suspendido."
-            )
+            client_telegram_ids.append(client.telegram_id)
+
         await db.commit()
 
-    await update.message.reply_text(f"Coach suspendido. {len(active_sessions)} sesiones cerradas.")
+    # Send notifications AFTER commit — DB is already updated regardless of Telegram failures
+    for tg_id in client_telegram_ids:
+        await ctx.bot.send_message(
+            chat_id=tg_id,
+            text="Tu sesión fue cerrada porque el coach fue suspendido."
+        )
+
+    await update.message.reply_text(f"Coach {coach_name_str} suspendido. {len(client_telegram_ids)} sesiones cerradas.")
 
 
 def build_admin_handlers():
