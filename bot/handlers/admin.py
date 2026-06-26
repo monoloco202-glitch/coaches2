@@ -149,9 +149,33 @@ async def suspender(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
     await update.message.reply_text(f"Coach {coach_name_str} suspendido. {len(client_telegram_ids)} sesiones cerradas.")
 
 
+@admin_only
+async def pendientes(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
+    async with AsyncSessionLocal() as db:
+        rows = (await db.execute(
+            select(Coach, User)
+            .join(User, Coach.user_id == User.id)
+            .where(Coach.status == CoachStatus.pending)
+        )).all()
+
+    if not rows:
+        await update.message.reply_text("No hay coaches pendientes.")
+        return
+
+    lines = ["Coaches pendientes de aprobación:\n"]
+    for coach, user in rows:
+        lines.append(
+            f"• {coach.name} — /aprobar {user.telegram_id} | /rechazar {user.telegram_id}\n"
+            f"  Bio: {coach.bio[:80]}{'...' if len(coach.bio) > 80 else ''}\n"
+            f"  Precio: {coach.tokens_per_message} tokens/msg"
+        )
+    await update.message.reply_text("\n".join(lines))
+
+
 def build_admin_handlers():
     return [
         CommandHandler("aprobar", aprobar),
         CommandHandler("rechazar", rechazar),
         CommandHandler("suspender", suspender),
+        CommandHandler("pendientes", pendientes),
     ]

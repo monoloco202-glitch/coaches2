@@ -6,6 +6,7 @@ from .db.models import (
     Message, SenderRole, LedgerReason
 )
 from .db.ledger import debit
+from .content_filter import contains_contact_info
 
 
 async def relay_message(
@@ -52,21 +53,34 @@ async def relay_message(
     if existing:
         return {"success": False, "reason": "duplicate"}
 
+    # Block contact-info exchange BEFORE any charge
+    blocked, kind = contains_contact_info(text)
+    if blocked:
+        return {"success": False, "reason": "contact_info_blocked", "kind": kind}
+
     # Fetch coach to get price
     coach = (await db.execute(
         select(Coach).where(Coach.user_id == session.coach_id)
     )).scalar_one()
 
-    # Debit from client
-    success, new_balance = await debit(
-        db,
-        session.client_id,
-        coach.tokens_per_message,
-        LedgerReason.message,
-        ref_id=str(session.id),
-    )
-    if not success:
-        return {"success": False, "reason": "insufficient_tokens", "tokens_remaining": new_balance}
+    # Debit from client only when client sends
+    if sender.role == UserRole.client:
+        success, new_balance = await debit(
+            db,
+            session.client_id,
+            coach.tokens_per_message,
+            LedgerReason.message,
+            ref_id=str(session.id),
+        )
+        if not success:
+            return {"success": False, "reason": "insufficient_tokens", "tokens_remaining": new_balance}
+    else:
+        from .db.ledger import get_balance
+        new_balance = await get_balance(db, session.client_id)
+
+    # Enforce minimum message length for coaches
+    if sender.role != UserRole.client and len(text) < 50:
+        return {"success": False, "reason": "message_too_short"}
 
     # Determine recipient and display format
     client = (await db.execute(

@@ -7,6 +7,7 @@ from bot.handlers.start import build_start_handler
 from bot.handlers.coach import build_coach_handler, handle_session_request
 from bot.handlers.admin import build_admin_handlers
 from bot.handlers.client import build_client_handlers
+from bot.handlers.help import build_help_handler, setup_commands
 from bot.proxy import relay_message
 
 logging.basicConfig(level=logging.INFO)
@@ -34,6 +35,13 @@ async def proxy_handler(update, ctx):
             )
         elif reason == "no_active_session":
             await update.message.reply_text("No tenés sesión activa.")
+        elif reason == "message_too_short":
+            await update.message.reply_text("Mensaje muy corto. Escribí al menos 50 caracteres para asegurar calidad.")
+        elif reason == "contact_info_blocked":
+            await update.message.reply_text(
+                "Mensaje bloqueado. No está permitido intercambiar números, redes sociales, "
+                "links ni datos de contacto. Toda la comunicación es a través del bot."
+            )
 
 
 def main():
@@ -52,12 +60,15 @@ def main():
         handle_session_request, pattern=r"^(accept|reject)_session:"
     ))
 
+    app.add_handler(build_help_handler())
+
     app.add_handler(MessageHandler(
         filters.TEXT & ~filters.COMMAND, proxy_handler
     ))
 
     async def post_init(application):
         await create_tables()
+        await setup_commands(application)
         logger.info("Tables ready. Bot starting.")
 
     app.post_init = post_init
