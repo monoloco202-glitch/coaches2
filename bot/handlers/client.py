@@ -7,9 +7,9 @@ from bot.db.models import User, UserRole, Coach, CoachStatus, Session, SessionSt
 from bot.payments.stripe import create_checkout_session
 
 TOKEN_PACKS = [
-    {"label": "100 tokens — $5", "tokens": 100, "price_cents": 500},
-    {"label": "500 tokens — $20", "tokens": 500, "price_cents": 2000},
-    {"label": "1000 tokens — $35", "tokens": 1000, "price_cents": 3500},
+    {"label": "100 tokens — S/20", "tokens": 100, "price_centimos": 2000},
+    {"label": "500 tokens — S/75", "tokens": 500, "price_centimos": 7500},
+    {"label": "1000 tokens — S/130", "tokens": 1000, "price_centimos": 13000},
 ]
 
 
