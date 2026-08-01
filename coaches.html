@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coaches — MARCA</title>
+<meta name="description" content="Elige con quién vas a hablar. Personas que responden mensaje a mensaje.">
+
+<!-- Google Fonts: Bricolage Grotesque (display), Inter (body), IBM Plex Mono (utility) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+/* ================================================================
+   TOKENS — "Volt": pino profundo + lima eléctrico. Dos tonos.
+   ================================================================ */
+:root{
+  --pine:        #0F2419;
+  --pine-2:      #16352A;
+  --canvas:      #F2F4EE;
+  --white:       #FFFFFF;
+  --volt:        #C9F24E;
+  --volt-deep:   #B2DC38;
+
+  --on-dark:     #EDF2E6;
+  --muted-dark:  #93A794;
+  --muted-light: #5F6F63;
+  --line-dark:   #24402F;
+  --line-light:  #DCE3D6;
+
+  --f-display: 'Bricolage Grotesque', sans-serif;
+  --f-body:    'Inter', sans-serif;
+  --f-mono:    'IBM Plex Mono', monospace;
+
+  --r-lg: 26px;
+  --wrap: 1120px;
+  --dur: 420ms;
+}
+@media (prefers-reduced-motion: reduce){ :root{ --dur: 0ms; } }
+
+*,*::before,*::after{ box-sizing:border-box; }
+html{ scroll-behavior:smooth; }
+@media (prefers-reduced-motion: reduce){ html{ scroll-behavior:auto; } }
+
+body{
+  margin:0;
+  background:var(--canvas);
+  color:var(--pine);
+  font-family:var(--f-body);
+  font-size:16px;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+a{ color:inherit; text-decoration:none; }
+
+.wrap{ max-width:var(--wrap); margin:0 auto; padding:0 24px; }
+
+a:focus-visible, button:focus-visible{
+  outline:3px solid var(--volt);
+  outline-offset:3px;
+  border-radius:8px;
+}
+.band-volt a:focus-visible{ outline-color:var(--pine); }
+
+/* ================================================================
+   SIGNATURE — burbuja de chat (contenedor reutilizable)
+   ================================================================ */
+.bubble-shape{ position:relative; border-radius:var(--r-lg); }
+.bubble-shape::after{
+  content:"";
+  position:absolute; left:32px; bottom:-9px;
+  width:20px; height:20px;
+  background:inherit;
+  border-right:1px solid var(--line-light);
+  border-bottom:1px solid var(--line-light);
+  clip-path:polygon(0 0,100% 100%,0 100%);
+  border-radius:0 0 0 6px;
+}
+
+/* ================================================================
+   BOTÓN — burbuja de chat
+   ================================================================ */
+.btn{
+  position:relative;
+  display:inline-flex; align-items:center; justify-content:center;
+  background:var(--volt); color:var(--pine);
+  font-family:var(--f-body); font-weight:600;
+  border:none; border-radius:999px;
+  padding:15px 30px;
+  transition:transform var(--dur) ease, background var(--dur) ease;
+}
+.btn::after{
+  content:""; position:absolute; left:24px; bottom:-7px;
+  width:16px; height:16px; background:inherit;
+  clip-path:polygon(0 0,100% 100%,0 100%);
+  border-radius:0 0 0 5px;
+}
+.btn:hover{ background:var(--volt-deep); transform:translateY(-2px); }
+.btn--lg{ font-size:1.05rem; padding:18px 36px; }
+.btn--sm{ font-size:.86rem; padding:10px 20px; }
+.btn--ink{ background:var(--pine); color:var(--volt); }
+.btn--ink:hover{ background:var(--pine-2); }
+
+/* ================================================================
+   HEADER
+   ================================================================ */
+.site-header{
+  position:sticky; top:0; z-index:20;
+  background:rgba(15,36,25,.92);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line-dark);
+  color:var(--on-dark);
+}
+.header-inner{
+  display:flex; align-items:center; justify-content:space-between;
+  gap:20px; padding:15px 24px;
+}
+/* WORDMARK PLACEHOLDER — nombre TBD. Reemplazar "MARCA". */
+.wordmark{
+  font-family:var(--f-display);
+  font-weight:800; font-size:1.35rem;
+  font-variation-settings:'wdth' 88;
+  letter-spacing:-.02em;
+}
+.wordmark-dot{ color:var(--volt); }
+.main-nav{ display:flex; gap:26px; }
+.nav-link{
+  font-size:.92rem; color:var(--muted-dark);
+  padding:6px 2px; border-bottom:1px solid transparent;
+  transition:color var(--dur) ease, border-color var(--dur) ease;
+}
+.nav-link:hover{ color:var(--on-dark); }
+.nav-link.is-active{ color:var(--on-dark); border-bottom-color:var(--volt); }
+@media (max-width:760px){ .main-nav{ display:none; } }
+
+/* ================================================================
+   PAGE HERO — banda oscura, intro corta (sin teléfono)
+   ================================================================ */
+.page-hero{ background:var(--pine); color:var(--on-dark); padding:72px 0 60px; }
+.page-hero .wrap{ max-width:680px; }
+.eyebrow{
+  font-family:var(--f-mono); font-size:.76rem;
+  letter-spacing:.08em; text-transform:uppercase;
+  color:var(--volt); margin:0 0 20px;
+}
+.page-hero-title{
+  font-family:var(--f-display);
+  font-weight:800; font-variation-settings:'wdth' 85;
+  font-size:clamp(2.2rem,4.6vw,3.2rem);
+  line-height:1.05; letter-spacing:-.03em;
+  margin:0 0 18px;
+}
+.page-hero-title .hl{ color:var(--volt); }
+.page-hero-sub{
+  font-size:1.05rem; color:var(--muted-dark);
+  max-width:52ch; margin:0;
+}
+
+/* ================================================================
+   SECCIÓN — título compartido (clara)
+   ================================================================ */
+.section-title{
+  font-family:var(--f-display); font-weight:800;
+  font-variation-settings:'wdth' 88;
+  font-size:clamp(1.9rem,3.4vw,2.5rem);
+  letter-spacing:-.02em; margin:0 0 10px;
+}
+.section-sub{ color:var(--muted-light); margin:0 0 46px; }
+
+/* ================================================================
+   COACHES — grilla de tarjetas
+   ================================================================ */
+.coaches-section{ padding:80px 0 88px; }
+.coach-grid{
+  list-style:none; margin:0; padding:0;
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(272px,1fr));
+  gap:28px 24px;
+}
+.coach-card{
+  background:var(--white);
+  border:1px solid var(--line-light);
+  padding:26px 24px 30px;
+  display:flex; flex-direction:column; gap:16px;
+}
+.coach-card-top{ display:flex; align-items:flex-start; gap:12px; }
+.coach-avatar{
+  width:44px; height:44px; border-radius:50%;
+  background:var(--volt); color:var(--pine);
+  font-family:var(--f-display); font-weight:800; font-size:1.05rem;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+.coach-id{ flex:1; min-width:0; }
+.coach-name{
+  font-family:var(--f-display); font-weight:700;
+  font-size:1.12rem; letter-spacing:-.01em; margin:0;
+}
+.coach-status{
+  flex-shrink:0;
+  font-family:var(--f-mono); font-size:.7rem;
+  color:var(--muted-light);
+  white-space:nowrap; padding-top:4px;
+}
+.coach-status::before{
+  content:""; display:inline-block;
+  width:6px; height:6px; border-radius:50%;
+  background:var(--muted-light); margin-right:5px;
+}
+.coach-status[data-estado="disponible"]{ color:var(--pine); }
+.coach-status[data-estado="disponible"]::before{ background:var(--volt-deep); }
+
+.coach-focus{ color:var(--muted-light); font-size:.94rem; margin:0; flex:1; }
+
+.coach-card-bottom{
+  display:flex; align-items:center; justify-content:space-between;
+  gap:12px; padding-top:4px;
+}
+.coach-price{
+  font-family:var(--f-mono); font-size:.72rem;
+  color:var(--muted-light);
+  border:1px solid var(--line-light);
+  padding:4px 9px; border-radius:999px; white-space:nowrap;
+}
+
+.coaches-empty{
+  font-family:var(--f-mono); font-size:.9rem;
+  color:var(--muted-light); padding:40px 0;
+}
+
+/* ================================================================
+   CIERRE — banda lima (la confianza)
+   ================================================================ */
+.band-volt{ background:var(--volt); color:var(--pine); padding:90px 0 100px; }
+.closing-inner{ max-width:660px; margin:0 auto; text-align:center; }
+.pull-quote{
+  font-family:var(--f-display); font-weight:500;
+  font-size:1.2rem; line-height:1.45;
+  background:var(--white);
+  border:1px solid rgba(15,36,25,.12);
+  padding:26px 30px 30px; margin:0 auto 40px; max-width:500px;
+}
+.pull-quote::after{ border-color:rgba(15,36,25,.12); }
+.closing-fine{
+  font-family:var(--f-mono); font-size:.78rem;
+  color:rgba(15,36,25,.62); margin:22px 0 0;
+}
+.closing-title{
+  font-family:var(--f-display); font-weight:800;
+  font-variation-settings:'wdth' 85;
+  font-size:clamp(1.9rem,3.8vw,2.6rem);
+  line-height:1.08; letter-spacing:-.025em; margin:0 0 34px;
+}
+
+/* ================================================================
+   FOOTER
+   ================================================================ */
+.site-footer{
+  background:var(--pine); color:var(--on-dark);
+  padding:34px 0;
+}
+.footer-inner{
+  display:flex; flex-wrap:wrap; align-items:center;
+  justify-content:space-between; gap:16px;
+}
+.footer-nav{ display:flex; gap:22px; font-size:.86rem; color:var(--muted-dark); }
+.footer-nav a:hover{ color:var(--on-dark); }
+.footer-note{ font-family:var(--f-mono); font-size:.74rem; color:var(--muted-dark); }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <!-- WORDMARK PLACEHOLDER — nombre TBD. Reemplazar "MARCA". -->
+    <a href="index.html" class="wordmark" aria-label="Inicio">MARCA<span class="wordmark-dot">.</span></a>
+    <nav class="main-nav" aria-label="Navegación principal">
+      <a href="index.html" class="nav-link">Inicio</a>
+      <a href="coaches.html" class="nav-link is-active">Coaches</a>
+      <a href="como-funciona.html" class="nav-link">Cómo funciona</a>
+      <a href="contacto.html" class="nav-link">Contacto</a>
+    </nav>
+    <a href="https://t.me/Coaches_seduccion_bot" class="btn btn--sm">Empezar</a>
+  </div>
+</header>
+
+<main>
+
+  <!-- PAGE HERO — banda oscura -->
+  <section class="page-hero">
+    <div class="wrap">
+      <p class="eyebrow">Coaches disponibles</p>
+      <h1 class="page-hero-title">Elige con quién<br><span class="hl">vas a hablar.</span></h1>
+      <p class="page-hero-sub">Cada coach tiene lo suyo. Lee el enfoque de cada uno y empieza la conversación cuando quieras.</p>
+    </div>
+  </section>
+
+  <!-- GRILLA — banda clara -->
+  <section class="coaches-section">
+    <div class="wrap">
+      <h2 class="section-title">Todos los coaches</h2>
+      <p class="section-sub">Personas que responden mensaje a mensaje.</p>
+      <ul class="coach-grid" id="coach-grid" aria-live="polite">
+        <!-- Las tarjetas se renderizan acá vía JS -->
+      </ul>
+    </div>
+  </section>
+
+  <!-- CIERRE — banda lima -->
+  <section class="band-volt">
+    <div class="wrap closing-inner">
+      <p class="pull-quote bubble-shape">
+        "No hace falta encontrar al coach perfecto. Hace falta empezar con uno."
+      </p>
+      <h2 class="closing-title">Escríbele al que más te haga sentido.</h2>
+      <a href="https://t.me/Coaches_seduccion_bot" class="btn btn--lg btn--ink">Empezar ahora</a>
+      <p class="closing-fine">Empiezas gratis. Después pagas solo los mensajes que uses.</p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <span class="wordmark">MARCA<span class="wordmark-dot">.</span></span>
+    <nav class="footer-nav" aria-label="Navegación de pie de página">
+      <a href="coaches.html">Coaches</a>
+      <a href="como-funciona.html">Cómo funciona</a>
+      <a href="contacto.html">Contacto</a>
+      <a href="https://t.me/Coaches_seduccion_bot">Chat</a>
+    </nav>
+    <span class="footer-note">© <span id="year"></span> MARCA</span>
+  </div>
+</footer>
+
+<script>
+document.getElementById('year').textContent = new Date().getFullYear();
+
+// ============================================================
+// DATOS DE EJEMPLO — reemplazar por la API cuando esté lista.
+//
+// GET /api/coaches
+// [{ id, nombre, enfoque, precio_por_token, avatar_url,
+//    estado: 'disponible'|'ocupado' }]
+// ============================================================
+const COACHES_EJEMPLO = [
+  {
+    id: 1,
+    nombre: 'Nico',
+    enfoque: 'Postura, tono de voz, primeras palabras.',
+    precio_por_token: 20,
+    avatar_url: null,
+    estado: 'disponible',
+  },
+  {
+    id: 2,
+    nombre: 'Sole',
+    enfoque: 'Lenguaje corporal en persona, primeras citas.',
+    precio_por_token: 22,
+    avatar_url: null,
+    estado: 'ocupado',
+  },
+  {
+    id: 3,
+    nombre: 'Fran',
+    enfoque: 'Hablar más lento, qué hacer con las manos.',
+    precio_por_token: 20,
+    avatar_url: null,
+    estado: 'disponible',
+  },
+  {
+    id: 4,
+    nombre: 'Vale',
+    enfoque: 'Cómo abrir una conversación y sostenerla sin quedarte en blanco.',
+    precio_por_token: 20,
+    avatar_url: null,
+    estado: 'disponible',
+  },
+];
+
+const TEXTO_POR_ESTADO = { disponible: 'Disponible', ocupado: 'Ocupado' };
+
+function crearTarjetaCoach(coach) {
+  const li = document.createElement('li');
+  li.className = 'coach-card bubble-shape';
+
+  const avatarInner = coach.avatar_url
+    ? `<img src="${coach.avatar_url}" alt="" width="44" height="44" style="border-radius:50%;object-fit:cover;">`
+    : coach.nombre.charAt(0).toUpperCase();
+
+  li.innerHTML = `
+    <div class="coach-card-top">
+      <div class="coach-avatar">${avatarInner}</div>
+      <div class="coach-id">
+        <h3 class="coach-name">${coach.nombre}</h3>
+      </div>
+      <span class="coach-status" data-estado="${coach.estado}">${TEXTO_POR_ESTADO[coach.estado] || coach.estado}</span>
+    </div>
+    <p class="coach-focus">${coach.enfoque}</p>
+    <div class="coach-card-bottom">
+      <span class="coach-price">${coach.precio_por_token} tokens/msj</span>
+      <a href="https://t.me/Coaches_seduccion_bot" class="btn btn--sm">Hablar con ${coach.nombre}</a>
+    </div>
+  `;
+  return li;
+}
+
+function renderCoaches(coaches) {
+  const grid = document.getElementById('coach-grid');
+  grid.innerHTML = '';
+  if (!coaches.length) {
+    grid.innerHTML = '<li class="coaches-empty">No hay coaches disponibles por el momento.</li>';
+    return;
+  }
+  coaches.forEach((coach) => grid.appendChild(crearTarjetaCoach(coach)));
+}
+
+renderCoaches(COACHES_EJEMPLO);
+
+// ============================================================
+// FUTURO: cuando la API esté lista, reemplazar la línea de
+// arriba por esto y borrar COACHES_EJEMPLO:
+//
+// async function cargarCoaches() {
+//   try {
+//     const res = await fetch('/api/coaches');
+//     const data = await res.json();
+//     renderCoaches(data);
+//   } catch (err) {
+//     renderCoaches([]);
+//   }
+// }
+// cargarCoaches();
+// ============================================================
+</script>
+</body>
+</html>
