@@ -8,6 +8,7 @@ from bot.handlers.coach import build_coach_handler, handle_session_request
 from bot.handlers.admin import build_admin_handlers
 from bot.handlers.client import build_client_handlers
 from bot.handlers.help import build_help_handler, setup_commands
+from bot.handlers.voice import build_voice_handler
 from bot.proxy import relay_message
 
 logging.basicConfig(level=logging.INFO)
@@ -42,6 +43,8 @@ async def proxy_handler(update, ctx):
                 "Mensaje bloqueado. No está permitido intercambiar números, redes sociales, "
                 "links ni datos de contacto. Toda la comunicación es a través del bot."
             )
+        elif reason == "ai_session_client_only":
+            await update.message.reply_text("Esta es una sesión con un coach IA.")
 
 
 def main():
@@ -59,6 +62,8 @@ def main():
     app.add_handler(CallbackQueryHandler(
         handle_session_request, pattern=r"^(accept|reject)_session:"
     ))
+
+    app.add_handler(build_voice_handler())
 
     app.add_handler(build_help_handler())
 

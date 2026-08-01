@@ -4,6 +4,7 @@ from telegram.ext import ContextTypes, CommandHandler, CallbackQueryHandler
 from sqlalchemy import select
 from bot.db.connection import AsyncSessionLocal
 from bot.db.models import User, UserRole, Coach, CoachStatus, Session, SessionStatus
+from bot.db.ledger import get_balance
 from bot.payments.stripe import create_checkout_session
 
 TOKEN_PACKS = [
@@ -24,9 +25,11 @@ async def coaches(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
         return
 
     for coach in approved:
-        caption = f"*{coach.name}*\n{coach.bio}\n\nPrecio: {coach.tokens_per_message} tokens/mensaje"
+        tag = " 🤖 _Coach IA_" if coach.is_ai else ""
+        caption = f"*{coach.name}*{tag}\n{coach.bio}\n\nPrecio: {coach.tokens_per_message} tokens/mensaje"
+        btn_label = f"Chatear con {coach.name}" if coach.is_ai else f"Contactar a {coach.name}"
         keyboard = [[InlineKeyboardButton(
-            f"Contactar a {coach.name}",
+            btn_label,
             callback_data=f"req_session:{coach.id}"
         )]]
         if coach.photo_file_id:
@@ -79,10 +82,20 @@ async def request_session(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> Non
             select(User).where(User.id == coach.user_id)
         )).scalar_one()
 
-        session = Session(client_id=client.id, coach_id=coach_user.id, status=SessionStatus.closed)
+        # AI coach: auto-activate, no human accept step
+        is_ai = coach.is_ai
+        coach_name = coach.name
+        status = SessionStatus.active if is_ai else SessionStatus.closed
+        session = Session(client_id=client.id, coach_id=coach_user.id, status=status)
         db.add(session)
         await db.commit()
         await db.refresh(session)
+
+    if is_ai:
+        await query.edit_message_text(
+            f"Sesión iniciada con {coach_name} 🤖. Escribí tu mensaje y te responde al toque."
+        )
+        return
 
     keyboard = [[
         InlineKeyboardButton("Aceptar", callback_data=f"accept_session:{session.id}"),
@@ -122,6 +135,46 @@ async def buy_pack(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
     await query.edit_message_text(
         f"Pagá {pack['label']}:\n{url}\n\nTokens se acreditan automáticamente al confirmar el pago."
     )
+
+
+async def saldo(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
+    tg_id = update.effective_user.id
+    async with AsyncSessionLocal() as db:
+        user = (await db.execute(
+            select(User).where(User.telegram_id == tg_id)
+        )).scalar_one_or_none()
+        if not user:
+            await update.message.reply_text("Usá /start primero.")
+            return
+        balance = await get_balance(db, user.id)
+    await update.message.reply_text(f"Tenés {balance} tokens. Usá /comprar para cargar más.")
+
+
+async def sesion(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
+    tg_id = update.effective_user.id
+    async with AsyncSessionLocal() as db:
+        user = (await db.execute(
+            select(User).where(User.telegram_id == tg_id)
+        )).scalar_one_or_none()
+        if not user:
+            await update.message.reply_text("Usá /start primero.")
+            return
+        if user.role == UserRole.client:
+            session = (await db.execute(
+                select(Session).where(Session.client_id == user.id, Session.status == SessionStatus.active)
+            )).scalar_one_or_none()
+        else:
+            session = (await db.execute(
+                select(Session).where(Session.coach_id == user.id, Session.status == SessionStatus.active)
+            )).scalar_one_or_none()
+        if not session:
+            await update.message.reply_text("No tenés sesión activa. Usá /coaches para empezar.")
+            return
+        coach = (await db.execute(
+            select(Coach).where(Coach.user_id == session.coach_id)
+        )).scalar_one_or_none()
+        name = coach.name if coach else "coach"
+    await update.message.reply_text(f"Sesión activa con {name}. Usá /cerrar para terminar.")
 
 
 async def cerrar(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
@@ -173,6 +226,8 @@ def build_client_handlers():
     return [
         CommandHandler("coaches", coaches),
         CommandHandler("comprar", comprar),
+        CommandHandler("saldo", saldo),
+        CommandHandler("sesion", sesion),
         CommandHandler("cerrar", cerrar),
         CallbackQueryHandler(request_session, pattern=r"^req_session:"),
         CallbackQueryHandler(buy_pack, pattern=r"^buy:"),

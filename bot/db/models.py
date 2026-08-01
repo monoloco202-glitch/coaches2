@@ -1,6 +1,6 @@
 import enum
 from sqlalchemy import (
-    Column, Integer, BigInteger, String, DateTime,
+    Column, Integer, BigInteger, String, DateTime, Boolean, Text,
     ForeignKey, Enum as SAEnum, func
 )
 from sqlalchemy.orm import DeclarativeBase
@@ -59,6 +59,9 @@ class Coach(Base):
     status = Column(SAEnum(CoachStatus, native_enum=False), default=CoachStatus.pending, nullable=False)
     approved_at = Column(DateTime(timezone=True), nullable=True)
     approved_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    is_ai = Column(Boolean, default=False, nullable=False)
+    ai_persona = Column(Text, nullable=True)
+    voice_id = Column(String, nullable=True)
 
 
 class TokenBalance(Base):
@@ -96,4 +99,5 @@ class Message(Base):
     sender_role = Column(SAEnum(SenderRole, native_enum=False), nullable=False)
     telegram_message_id = Column(Integer, nullable=False)
     tokens_charged = Column(Integer, default=0, nullable=False)
+    text = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
