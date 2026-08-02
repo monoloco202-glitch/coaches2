@@ -108,7 +108,7 @@ async def comprar(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
         await update.message.reply_text("La compra de tokens todavía no está disponible. Probá más tarde.")
         return
     await update.message.reply_text(
-        f"Comprá tokens acá: {settings.WEBSITE_URL}/comprar.html"
+        f"Comprá tokens acá: {settings.WEBSITE_URL.rstrip('/')}/comprar.html"
     )
 
 

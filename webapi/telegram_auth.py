@@ -1,3 +1,4 @@
+import logging
 import secrets
 from datetime import datetime, timedelta, timezone
 import jwt
@@ -7,6 +8,8 @@ from sqlalchemy import select
 from bot.db.connection import AsyncSessionLocal
 from bot.db.models import User, WebAuthSession
 from webapi.telegram_verify import verify_telegram_id_token
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -23,10 +26,15 @@ class TelegramAuthResponse(BaseModel):
 async def auth_telegram(payload: TelegramAuthRequest):
     try:
         claims = verify_telegram_id_token(payload.id_token)
-    except jwt.PyJWTError:
+    except jwt.PyJWTError as exc:
+        logger.warning("Telegram id_token verification failed: %s", type(exc).__name__)
         raise HTTPException(status_code=401, detail="Token inválido o expirado.")
 
-    telegram_id = claims["id"]
+    try:
+        telegram_id = int(claims["id"])
+    except (KeyError, TypeError, ValueError):
+        logger.warning("Telegram id_token claims missing/invalid 'id' claim: keys=%r", list(claims.keys()))
+        raise HTTPException(status_code=401, detail="Token inválido o expirado.")
     phone_number = claims.get("phone_number")
 
     async with AsyncSessionLocal() as db:
@@ -34,6 +42,7 @@ async def auth_telegram(payload: TelegramAuthRequest):
             select(User).where(User.telegram_id == telegram_id)
         )).scalar_one_or_none()
         if not user:
+            logger.info("Telegram auth: no bot account for telegram_id=%s", telegram_id)
             raise HTTPException(
                 status_code=404,
                 detail="No tenés cuenta todavía. Escribí /start en el bot primero.",
@@ -50,4 +59,5 @@ async def auth_telegram(payload: TelegramAuthRequest):
         ))
         await db.commit()
 
+    logger.info("Telegram auth succeeded for user_id=%s", user.id)
     return TelegramAuthResponse(session_token=session_token)

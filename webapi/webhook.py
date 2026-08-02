@@ -1,3 +1,4 @@
+import logging
 import httpx
 from fastapi import APIRouter, Request
 from sqlalchemy import select
@@ -7,6 +8,8 @@ from bot.db.connection import AsyncSessionLocal
 from bot.db.models import TokenLedger, LedgerReason, User
 from bot.db.ledger import credit
 from webapi.culqi_client import get_order
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -18,23 +21,31 @@ async def culqi_webhook(request: Request):
     body = await request.json()
     order_id = body.get("data", {}).get("id") or body.get("id")
     if not order_id:
+        logger.info("Culqi webhook received with no order id in payload")
         return {"ok": True}
 
     order = await get_order(order_id)
     if order.get("state") != PAID_STATE:
+        logger.info("Culqi order %s not paid yet (state=%r), ignoring", order_id, order.get("state"))
         return {"ok": True}
 
     metadata = order.get("metadata") or {}
-    user_id = metadata.get("user_id")
-    tokens = metadata.get("tokens")
-    if not user_id or not tokens:
+    try:
+        user_id = int(metadata["user_id"])
+        tokens = int(metadata["tokens"])
+    except (KeyError, TypeError, ValueError):
+        logger.error("paid Culqi order %s has unusable metadata: %r", order_id, metadata)
         return {"ok": True}
 
     async with AsyncSessionLocal() as db:
         existing = (await db.execute(
-            select(TokenLedger).where(TokenLedger.ref_id == order_id)
+            select(TokenLedger).where(
+                TokenLedger.ref_id == order_id,
+                TokenLedger.reason == LedgerReason.purchase,
+            )
         )).scalar_one_or_none()
         if existing:
+            logger.info("Culqi order %s already credited, duplicate webhook delivery", order_id)
             return {"ok": True}
 
         try:
@@ -57,13 +68,18 @@ async def culqi_webhook(request: Request):
             # UPDATE it instead of trying to INSERT).
             await db.rollback()
             existing_after_failure = (await db.execute(
-                select(TokenLedger).where(TokenLedger.ref_id == order_id)
+                select(TokenLedger).where(
+                    TokenLedger.ref_id == order_id,
+                    TokenLedger.reason == LedgerReason.purchase,
+                )
             )).scalar_one_or_none()
             if existing_after_failure:
+                logger.info("Culqi order %s already credited (race with concurrent delivery)", order_id)
                 return {"ok": True}
             raise
 
         user = (await db.execute(select(User).where(User.id == user_id))).scalar_one()
+        logger.info("credited order %s: user_id=%s tokens=%s", order_id, user_id, tokens)
 
     # Best-effort notification: tokens are already safely credited above regardless
     # of whether this succeeds. If it fails, a Culqi retry would hit the dedup check

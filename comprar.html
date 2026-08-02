@@ -242,9 +242,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 
       <div class="buy-card bubble-shape" id="step-pack" style="display:none;">
         <p class="buy-status">Paso 2 de 2 — elegí tu pack</p>
-        <label class="pack-option"><input type="radio" name="pack" value="0" checked> 100 tokens — S/20</label>
-        <label class="pack-option"><input type="radio" name="pack" value="1"> 500 tokens — S/75</label>
-        <label class="pack-option"><input type="radio" name="pack" value="2"> 1000 tokens — S/130</label>
+        <div id="pack-options"></div>
         <div class="field">
           <label for="email">Correo (para tu recibo)</label>
           <input type="email" id="email" required>
@@ -276,6 +274,24 @@ document.getElementById('year').textContent = new Date().getFullYear();
 
 let sessionToken = null;
 
+async function loadPacks() {
+  const container = document.getElementById('pack-options');
+  try {
+    const res = await fetch('/api/packs');
+    if (!res.ok) throw new Error('bad response');
+    const packs = await res.json();
+    container.innerHTML = packs.map((pack, i) => `
+      <label class="pack-option">
+        <input type="radio" name="pack" value="${i}"${i === 0 ? ' checked' : ''}>
+        ${pack.label}
+      </label>
+    `).join('');
+  } catch (err) {
+    container.innerHTML = '<p class="buy-status">No se pudieron cargar los packs. Recargá la página.</p>';
+  }
+}
+loadPacks();
+
 async function onTelegramAuth(user) {
   // El widget clásico manda campos sueltos (id, hash, etc). El widget
   // nuevo (OIDC) manda un id_token — este código asume que `user` trae
@@ -299,6 +315,7 @@ async function onTelegramAuth(user) {
 
 document.getElementById('btn_pagar').addEventListener('click', async (e) => {
   e.preventDefault();
+  const btn = document.getElementById('btn_pagar');
   const packIndex = Number(document.querySelector('input[name="pack"]:checked').value);
   const email = document.getElementById('email').value.trim();
   const errorEl = document.getElementById('buy-error');
@@ -308,25 +325,33 @@ document.getElementById('btn_pagar').addEventListener('click', async (e) => {
     return;
   }
 
-  const res = await fetch('/api/checkout', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ session_token: sessionToken, pack_index: packIndex, email }),
-  });
-  if (!res.ok) {
-    errorEl.textContent = 'No se pudo iniciar el pago. Probá de nuevo.';
-    return;
-  }
-  const order = await res.json();
+  btn.disabled = true;
+  try {
+    const res = await fetch('/api/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_token: sessionToken, pack_index: packIndex, email }),
+    });
+    if (!res.ok) {
+      errorEl.textContent = 'No se pudo iniciar el pago. Probá de nuevo.';
+      btn.disabled = false;
+      return;
+    }
+    const order = await res.json();
 
-  Culqi.publicKey = order.public_key;
-  Culqi.settings({
-    title: 'MARCA',
-    currency: order.currency,
-    amount: order.amount,
-    order: order.order_id,
-  });
-  Culqi.open();
+    Culqi.publicKey = order.public_key;
+    Culqi.settings({
+      title: 'MARCA',
+      currency: order.currency,
+      amount: order.amount,
+      order: order.order_id,
+    });
+    Culqi.open();
+    // Left disabled: Culqi.open() takes over from here (its own modal/flow).
+  } catch (err) {
+    errorEl.textContent = 'No se pudo iniciar el pago. Probá de nuevo.';
+    btn.disabled = false;
+  }
 });
 
 function culqi() {

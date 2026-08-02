@@ -1,8 +1,6 @@
 import os
 os.environ.setdefault("BOT_TOKEN", "test:token")
 os.environ.setdefault("DATABASE_URL", "sqlite+aiosqlite:///:memory:")
-os.environ.setdefault("STRIPE_SECRET_KEY", "sk_test_fake")
-os.environ.setdefault("STRIPE_WEBHOOK_SECRET", "whsec_fake")
 os.environ.setdefault("ADMIN_TELEGRAM_ID", "123456789")
 os.environ.setdefault("N8N_BASE_URL", "http://localhost:5678")
 
