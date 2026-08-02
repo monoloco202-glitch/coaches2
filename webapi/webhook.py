@@ -40,12 +40,28 @@ async def culqi_webhook(request: Request):
         try:
             await credit(db, user_id, tokens, LedgerReason.purchase, ref_id=order_id)
         except IntegrityError:
-            # Lost the race against a concurrent delivery of the same webhook: the
-            # partial unique index on (ref_id) for purchase rows rejected this insert
-            # because the other delivery already committed it. Treat exactly like the
-            # existing-row dedup case above — no double-credit, no second notification.
+            # IntegrityError here can come from two unrelated constraints:
+            #   1. The partial unique index on (ref_id) for purchase rows — this IS a
+            #      dedup hit: another delivery of THIS SAME order_id already committed.
+            #   2. TokenBalance.user_id's unique constraint — credit() does a
+            #      non-atomic SELECT-then-insert-or-update on TokenBalance, so two
+            #      concurrent webhooks for the SAME user but DIFFERENT order_ids (e.g.
+            #      two purchases within milliseconds) can both find "no balance row"
+            #      and both try to INSERT one. That's a genuinely different, genuinely
+            #      paid order that must still be credited — NOT a dedup case.
+            # Disambiguate by re-checking whether a TokenLedger row for THIS order_id
+            # now exists. If yes, this request really was the duplicate. If no, the
+            # failure was the unrelated TokenBalance race — re-raise so this request
+            # 500s and Culqi retries it (the retry will succeed, since by then the
+            # other request's TokenBalance row already exists and credit() will just
+            # UPDATE it instead of trying to INSERT).
             await db.rollback()
-            return {"ok": True}
+            existing_after_failure = (await db.execute(
+                select(TokenLedger).where(TokenLedger.ref_id == order_id)
+            )).scalar_one_or_none()
+            if existing_after_failure:
+                return {"ok": True}
+            raise
 
         user = (await db.execute(select(User).where(User.id == user_id))).scalar_one()
 
