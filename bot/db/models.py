@@ -45,6 +45,8 @@ class User(Base):
     role = Column(SAEnum(UserRole, native_enum=False), nullable=False)
     username = Column(String, nullable=True)
     display_name = Column(String, nullable=False)
+    email = Column(String, nullable=True)
+    phone_number = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -101,3 +103,12 @@ class Message(Base):
     tokens_charged = Column(Integer, default=0, nullable=False)
     text = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class WebAuthSession(Base):
+    __tablename__ = "web_auth_sessions"
+    id = Column(Integer, primary_key=True)
+    token = Column(String, unique=True, nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    expires_at = Column(DateTime(timezone=True), nullable=False)
