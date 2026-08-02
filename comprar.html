@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Comprar tokens — MARCA</title>
+<meta name="description" content="Cargá tokens para hablar con tu coach.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+/* ================================================================
+   TOKENS — "Volt": pino profundo + lima eléctrico. Dos tonos.
+   ================================================================ */
+:root{
+  --pine:        #0F2419;
+  --pine-2:      #16352A;
+  --canvas:      #F2F4EE;
+  --white:       #FFFFFF;
+  --volt:        #C9F24E;
+  --volt-deep:   #B2DC38;
+
+  --on-dark:     #EDF2E6;
+  --muted-dark:  #93A794;
+  --muted-light: #5F6F63;
+  --line-dark:   #24402F;
+  --line-light:  #DCE3D6;
+
+  --f-display: 'Bricolage Grotesque', sans-serif;
+  --f-body:    'Inter', sans-serif;
+  --f-mono:    'IBM Plex Mono', monospace;
+
+  --r-lg: 26px;
+  --wrap: 1120px;
+  --dur: 420ms;
+}
+@media (prefers-reduced-motion: reduce){ :root{ --dur: 0ms; } }
+
+*,*::before,*::after{ box-sizing:border-box; }
+html{ scroll-behavior:smooth; }
+@media (prefers-reduced-motion: reduce){ html{ scroll-behavior:auto; } }
+
+body{
+  margin:0;
+  background:var(--canvas);
+  color:var(--pine);
+  font-family:var(--f-body);
+  font-size:16px;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+a{ color:inherit; text-decoration:none; }
+
+.wrap{ max-width:var(--wrap); margin:0 auto; padding:0 24px; }
+
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible{
+  outline:3px solid var(--volt);
+  outline-offset:3px;
+  border-radius:8px;
+}
+
+/* ================================================================
+   SIGNATURE — burbuja de chat (contenedor reutilizable)
+   ================================================================ */
+.bubble-shape{ position:relative; border-radius:var(--r-lg); }
+.bubble-shape::after{
+  content:"";
+  position:absolute; left:32px; bottom:-9px;
+  width:20px; height:20px;
+  background:inherit;
+  border-right:1px solid var(--line-light);
+  border-bottom:1px solid var(--line-light);
+  clip-path:polygon(0 0,100% 100%,0 100%);
+  border-radius:0 0 0 6px;
+}
+
+/* ================================================================
+   BOTÓN — burbuja de chat
+   ================================================================ */
+.btn{
+  position:relative;
+  display:inline-flex; align-items:center; justify-content:center;
+  background:var(--volt); color:var(--pine);
+  font-family:var(--f-body); font-weight:600;
+  border:none; border-radius:999px;
+  padding:15px 30px; cursor:pointer;
+  transition:transform var(--dur) ease, background var(--dur) ease, opacity var(--dur) ease;
+}
+.btn::after{
+  content:""; position:absolute; left:24px; bottom:-7px;
+  width:16px; height:16px; background:inherit;
+  clip-path:polygon(0 0,100% 100%,0 100%);
+  border-radius:0 0 0 5px;
+}
+.btn:hover{ background:var(--volt-deep); transform:translateY(-2px); }
+.btn:disabled{ opacity:.6; cursor:default; transform:none; }
+.btn--lg{ font-size:1.05rem; padding:18px 36px; }
+.btn--sm{ font-size:.86rem; padding:10px 20px; }
+
+/* ================================================================
+   HEADER
+   ================================================================ */
+.site-header{
+  position:sticky; top:0; z-index:20;
+  background:rgba(15,36,25,.92);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line-dark);
+  color:var(--on-dark);
+}
+.header-inner{
+  display:flex; align-items:center; justify-content:space-between;
+  gap:20px; padding:15px 24px;
+}
+/* WORDMARK PLACEHOLDER — nombre TBD. Reemplazar "MARCA". */
+.wordmark{
+  font-family:var(--f-display);
+  font-weight:800; font-size:1.35rem;
+  font-variation-settings:'wdth' 88;
+  letter-spacing:-.02em;
+}
+.wordmark-dot{ color:var(--volt); }
+.main-nav{ display:flex; gap:26px; }
+.nav-link{
+  font-size:.92rem; color:var(--muted-dark);
+  padding:6px 2px; border-bottom:1px solid transparent;
+  transition:color var(--dur) ease, border-color var(--dur) ease;
+}
+.nav-link:hover{ color:var(--on-dark); }
+.nav-link.is-active{ color:var(--on-dark); border-bottom-color:var(--volt); }
+@media (max-width:760px){ .main-nav{ display:none; } }
+
+/* ================================================================
+   PAGE HERO — banda oscura, intro corta
+   ================================================================ */
+.page-hero{ background:var(--pine); color:var(--on-dark); padding:72px 0 60px; }
+.page-hero .wrap{ max-width:680px; }
+.eyebrow{
+  font-family:var(--f-mono); font-size:.76rem;
+  letter-spacing:.08em; text-transform:uppercase;
+  color:var(--volt); margin:0 0 20px;
+}
+.page-hero-title{
+  font-family:var(--f-display);
+  font-weight:800; font-variation-settings:'wdth' 85;
+  font-size:clamp(2.2rem,4.6vw,3.2rem);
+  line-height:1.05; letter-spacing:-.03em;
+  margin:0 0 18px;
+}
+.page-hero-title .hl{ color:var(--volt); }
+.page-hero-sub{
+  font-size:1.05rem; color:var(--muted-dark);
+  max-width:52ch; margin:0;
+}
+
+/* ================================================================
+   FOOTER
+   ================================================================ */
+.site-footer{
+  background:var(--pine); color:var(--on-dark);
+  padding:34px 0;
+}
+.footer-inner{
+  display:flex; flex-wrap:wrap; align-items:center;
+  justify-content:space-between; gap:16px;
+}
+.footer-nav{ display:flex; gap:22px; font-size:.86rem; color:var(--muted-dark); }
+.footer-nav a:hover{ color:var(--on-dark); }
+.footer-note{ font-family:var(--f-mono); font-size:.74rem; color:var(--muted-dark); }
+
+/* ================================================================
+   BUY PAGE — task-specific styles
+   ================================================================ */
+.field{ display:flex; flex-direction:column; gap:7px; }
+.field label{
+  font-family:var(--f-mono); font-size:.74rem;
+  letter-spacing:.04em; text-transform:uppercase;
+  color:var(--muted-light);
+}
+.field input, .field textarea{
+  font-family:var(--f-body); font-size:.96rem; color:var(--pine);
+  background:var(--canvas); border:1px solid var(--line-light);
+  border-radius:12px; padding:12px 14px;
+  resize:vertical;
+}
+.field input::placeholder, .field textarea::placeholder{ color:var(--muted-light); opacity:.85; }
+
+.buy-section{ padding:76px 0 96px; }
+.buy-card{
+  background:var(--white); border:1px solid var(--line-light);
+  max-width:480px; margin:0 auto;
+  padding:34px 32px 30px; display:flex; flex-direction:column; gap:20px;
+}
+.pack-option{
+  display:flex; align-items:center; justify-content:space-between;
+  border:1px solid var(--line-light); border-radius:12px;
+  padding:14px 16px; cursor:pointer;
+}
+.pack-option input{ margin-right:10px; }
+.buy-status{
+  font-family:var(--f-mono); font-size:.82rem;
+  color:var(--muted-light); margin:0;
+}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a href="index.html" class="wordmark" aria-label="Inicio">MARCA<span class="wordmark-dot">.</span></a>
+    <nav class="main-nav" aria-label="Navegación principal">
+      <a href="index.html" class="nav-link">Inicio</a>
+      <a href="coaches.html" class="nav-link">Coaches</a>
+      <a href="como-funciona.html" class="nav-link">Cómo funciona</a>
+      <a href="comprar.html" class="nav-link is-active">Comprar tokens</a>
+      <a href="contacto.html" class="nav-link">Contacto</a>
+    </nav>
+    <a href="https://t.me/Coaches_seduccion_bot" class="btn btn--sm">Empezar</a>
+  </div>
+</header>
+
+<main>
+  <section class="page-hero">
+    <div class="wrap">
+      <p class="eyebrow">Comprar tokens</p>
+      <h1 class="page-hero-title">Cargá tokens<br><span class="hl">para tu próxima charla.</span></h1>
+      <p class="page-hero-sub">Iniciá sesión con Telegram, elegí un pack, y pagá.</p>
+    </div>
+  </section>
+
+  <section class="buy-section">
+    <div class="wrap">
+      <div class="buy-card bubble-shape" id="step-login">
+        <p class="buy-status">Paso 1 de 2 — identificate</p>
+        <script async src="https://telegram.org/js/telegram-widget.js?22"
+          data-telegram-login="Coaches_seduccion_bot"
+          data-size="large"
+          data-onauth="onTelegramAuth(user)"
+          data-request-access="write"></script>
+      </div>
+
+      <div class="buy-card bubble-shape" id="step-pack" style="display:none;">
+        <p class="buy-status">Paso 2 de 2 — elegí tu pack</p>
+        <label class="pack-option"><input type="radio" name="pack" value="0" checked> 100 tokens — S/20</label>
+        <label class="pack-option"><input type="radio" name="pack" value="1"> 500 tokens — S/75</label>
+        <label class="pack-option"><input type="radio" name="pack" value="2"> 1000 tokens — S/130</label>
+        <div class="field">
+          <label for="email">Correo (para tu recibo)</label>
+          <input type="email" id="email" required>
+        </div>
+        <button type="button" class="btn btn--lg" id="btn_pagar">Pagar</button>
+        <p class="buy-status" id="buy-error"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <span class="wordmark">MARCA<span class="wordmark-dot">.</span></span>
+    <nav class="footer-nav" aria-label="Navegación de pie de página">
+      <a href="coaches.html">Coaches</a>
+      <a href="como-funciona.html">Cómo funciona</a>
+      <a href="comprar.html">Comprar tokens</a>
+      <a href="contacto.html">Contacto</a>
+      <a href="https://t.me/Coaches_seduccion_bot">Chat</a>
+    </nav>
+    <span class="footer-note">© <span id="year"></span> MARCA</span>
+  </div>
+</footer>
+
+<script src="https://checkout.culqi.com/js/v4"></script>
+<script>
+document.getElementById('year').textContent = new Date().getFullYear();
+
+let sessionToken = null;
+
+async function onTelegramAuth(user) {
+  // El widget clásico manda campos sueltos (id, hash, etc). El widget
+  // nuevo (OIDC) manda un id_token — este código asume que `user` trae
+  // `id_token` porque data-onauth de telegram-widget.js v22 ya usa el
+  // flujo nuevo. Verificar esto contra el comportamiento real del
+  // widget al probar (Task de prueba con ngrok del spec).
+  const res = await fetch('/api/auth/telegram', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id_token: user.id_token }),
+  });
+  if (!res.ok) {
+    document.getElementById('buy-error').textContent = 'No se pudo iniciar sesión. Probá de nuevo.';
+    return;
+  }
+  const data = await res.json();
+  sessionToken = data.session_token;
+  document.getElementById('step-login').style.display = 'none';
+  document.getElementById('step-pack').style.display = 'flex';
+}
+
+document.getElementById('btn_pagar').addEventListener('click', async (e) => {
+  e.preventDefault();
+  const packIndex = Number(document.querySelector('input[name="pack"]:checked').value);
+  const email = document.getElementById('email').value.trim();
+  const errorEl = document.getElementById('buy-error');
+
+  if (!email) {
+    errorEl.textContent = 'Completá tu correo.';
+    return;
+  }
+
+  const res = await fetch('/api/checkout', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ session_token: sessionToken, pack_index: packIndex, email }),
+  });
+  if (!res.ok) {
+    errorEl.textContent = 'No se pudo iniciar el pago. Probá de nuevo.';
+    return;
+  }
+  const order = await res.json();
+
+  Culqi.publicKey = order.public_key;
+  Culqi.settings({
+    title: 'MARCA',
+    currency: order.currency,
+    amount: order.amount,
+    order: order.order_id,
+  });
+  Culqi.open();
+});
+
+function culqi() {
+  const errorEl = document.getElementById('buy-error');
+  if (Culqi.order) {
+    Culqi.close();
+    errorEl.textContent = 'Pago recibido. Los tokens se acreditan en unos segundos y te avisamos por Telegram.';
+  } else if (Culqi.error) {
+    Culqi.close();
+    errorEl.textContent = 'El pago no se pudo completar.';
+  }
+}
+</script>
+</body>
+</html>
