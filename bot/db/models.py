@@ -1,7 +1,7 @@
 import enum
 from sqlalchemy import (
     Column, Integer, BigInteger, String, DateTime, Boolean, Text,
-    ForeignKey, Enum as SAEnum, func
+    ForeignKey, Enum as SAEnum, func, Index
 )
 from sqlalchemy.orm import DeclarativeBase
 
@@ -82,6 +82,18 @@ class TokenLedger(Base):
     reason = Column(SAEnum(LedgerReason, native_enum=False), nullable=False)
     ref_id = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+# Purchases must not be double-credited for the same Culqi order_id (ref_id).
+# Scoped to reason == 'purchase' only — message billing (bot/proxy.py) legitimately
+# reuses the same ref_id (the session id) across many per-message ledger rows.
+Index(
+    "uq_token_ledger_purchase_ref_id",
+    TokenLedger.ref_id,
+    unique=True,
+    sqlite_where=TokenLedger.reason == LedgerReason.purchase,
+    postgresql_where=TokenLedger.reason == LedgerReason.purchase,
+)
 
 
 class Session(Base):

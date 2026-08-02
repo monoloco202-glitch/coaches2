@@ -1,6 +1,7 @@
 import httpx
 from fastapi import APIRouter, Request
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from bot.config import settings
 from bot.db.connection import AsyncSessionLocal
 from bot.db.models import TokenLedger, LedgerReason, User
@@ -36,13 +37,28 @@ async def culqi_webhook(request: Request):
         if existing:
             return {"ok": True}
 
-        await credit(db, user_id, tokens, LedgerReason.purchase, ref_id=order_id)
+        try:
+            await credit(db, user_id, tokens, LedgerReason.purchase, ref_id=order_id)
+        except IntegrityError:
+            # Lost the race against a concurrent delivery of the same webhook: the
+            # partial unique index on (ref_id) for purchase rows rejected this insert
+            # because the other delivery already committed it. Treat exactly like the
+            # existing-row dedup case above — no double-credit, no second notification.
+            await db.rollback()
+            return {"ok": True}
+
         user = (await db.execute(select(User).where(User.id == user_id))).scalar_one()
 
-    async with httpx.AsyncClient(timeout=10) as http:
-        await http.post(
-            f"https://api.telegram.org/bot{settings.BOT_TOKEN}/sendMessage",
-            json={"chat_id": user.telegram_id, "text": f"✅ {tokens} tokens acreditados a tu cuenta."},
-        )
+    # Best-effort notification: tokens are already safely credited above regardless
+    # of whether this succeeds. If it fails, a Culqi retry would hit the dedup check
+    # and return early without notifying, so we must not let this raise.
+    try:
+        async with httpx.AsyncClient(timeout=10) as http:
+            await http.post(
+                f"https://api.telegram.org/bot{settings.BOT_TOKEN}/sendMessage",
+                json={"chat_id": user.telegram_id, "text": f"✅ {tokens} tokens acreditados a tu cuenta."},
+            )
+    except Exception:
+        pass  # Telegram notification is best-effort; credit already committed
 
     return {"ok": True}
