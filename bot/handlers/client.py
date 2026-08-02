@@ -5,13 +5,7 @@ from sqlalchemy import select
 from bot.db.connection import AsyncSessionLocal
 from bot.db.models import User, UserRole, Coach, CoachStatus, Session, SessionStatus
 from bot.db.ledger import get_balance
-from bot.payments.stripe import create_checkout_session
-
-TOKEN_PACKS = [
-    {"label": "100 tokens — S/20", "tokens": 100, "price_centimos": 2000},
-    {"label": "500 tokens — S/75", "tokens": 500, "price_centimos": 7500},
-    {"label": "1000 tokens — S/130", "tokens": 1000, "price_centimos": 13000},
-]
+from bot.config import settings
 
 
 async def coaches(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
@@ -110,30 +104,11 @@ async def request_session(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> Non
 
 
 async def comprar(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
-    keyboard = [
-        [InlineKeyboardButton(pack["label"], callback_data=f"buy:{i}")]
-        for i, pack in enumerate(TOKEN_PACKS)
-    ]
+    if not settings.WEBSITE_URL:
+        await update.message.reply_text("La compra de tokens todavía no está disponible. Probá más tarde.")
+        return
     await update.message.reply_text(
-        "Elegí un pack de tokens:",
-        reply_markup=InlineKeyboardMarkup(keyboard),
-    )
-
-
-async def buy_pack(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
-    query = update.callback_query
-    await query.answer()
-    pack_idx = int(query.data.split(":")[1])
-    pack = TOKEN_PACKS[pack_idx]
-    tg_id = update.effective_user.id
-
-    url = await create_checkout_session(
-        user_telegram_id=tg_id,
-        tokens=pack["tokens"],
-        price_cents=pack["price_cents"],
-    )
-    await query.edit_message_text(
-        f"Pagá {pack['label']}:\n{url}\n\nTokens se acreditan automáticamente al confirmar el pago."
+        f"Comprá tokens acá: {settings.WEBSITE_URL}/comprar.html"
     )
 
 
@@ -230,5 +205,4 @@ def build_client_handlers():
         CommandHandler("sesion", sesion),
         CommandHandler("cerrar", cerrar),
         CallbackQueryHandler(request_session, pattern=r"^req_session:"),
-        CallbackQueryHandler(buy_pack, pattern=r"^buy:"),
     ]

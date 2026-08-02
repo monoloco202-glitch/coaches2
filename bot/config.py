@@ -6,6 +6,8 @@ class Settings(BaseSettings):
     BOT_TOKEN: str
     DATABASE_URL: str
     CULQI_SECRET_KEY: str = ""
+    CULQI_PUBLIC_KEY: str = ""
+    WEBSITE_URL: str = ""
     ADMIN_TELEGRAM_ID: int
     N8N_BASE_URL: str
     BOT_USERNAME: str
