@@ -316,9 +316,16 @@ async function onTelegramAuth(user) {
 document.getElementById('btn_pagar').addEventListener('click', async (e) => {
   e.preventDefault();
   const btn = document.getElementById('btn_pagar');
-  const packIndex = Number(document.querySelector('input[name="pack"]:checked').value);
-  const email = document.getElementById('email').value.trim();
   const errorEl = document.getElementById('buy-error');
+  const packInput = document.querySelector('input[name="pack"]:checked');
+
+  if (!packInput) {
+    errorEl.textContent = 'No se pudieron cargar los packs. Recargá la página.';
+    return;
+  }
+
+  const packIndex = Number(packInput.value);
+  const email = document.getElementById('email').value.trim();
 
   if (!email) {
     errorEl.textContent = 'Completá tu correo.';
@@ -362,6 +369,7 @@ function culqi() {
   } else if (Culqi.error) {
     Culqi.close();
     errorEl.textContent = 'El pago no se pudo completar.';
+    document.getElementById('btn_pagar').disabled = false;
   }
 }
 </script>

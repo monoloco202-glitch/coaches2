@@ -13,7 +13,7 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[settings.WEBSITE_URL] if settings.WEBSITE_URL else ["*"],
+    allow_origins=[settings.WEBSITE_URL.rstrip("/")] if settings.WEBSITE_URL else ["*"],
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
