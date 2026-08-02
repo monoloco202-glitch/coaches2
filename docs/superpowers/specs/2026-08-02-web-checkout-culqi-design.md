@@ -17,7 +17,7 @@ Con email/teléfono ahora justificados por identidad y recibo (no un parche para
 ## Alcance
 
 Dentro de esta spec:
-- Servicio nuevo `webapi/` (FastAPI) — Login Widget, checkout, webhook de Culqi, y el endpoint `GET /coaches` ya diseñado antes.
+- Servicio nuevo `webapi/` (FastAPI) — Login Widget, checkout, webhook de Culqi, y el endpoint `GET /api/coaches` ya diseñado antes (todas las rutas bajo `/api/`, para coincidir con lo que `coaches.html`/`contacto.html` ya esperan).
 - Cambios de esquema: `User.email`, `User.phone_number` (nullable), tabla nueva `WebAuthSession`.
 - Página nueva `comprar.html` en el sitio, con el mismo sistema visual "Volt" que las otras 4.
 - Nav (header/footer) de las 4 páginas existentes: un link nuevo a "Comprar tokens". El botón "Empezar" no cambia (sigue yendo directo a Telegram).
@@ -38,17 +38,17 @@ Variables de entorno nuevas para este servicio: `BOT_TOKEN` (para verificar la f
 
 ### 2. Rutas
 
-- **`GET /coaches`** — ya diseñada en la spec original de la web: lista coaches aprobados en formato JSON.
+- **`GET /api/coaches`** — ya diseñada en la spec original de la web: lista coaches aprobados en formato JSON.
 
-- **`POST /auth/telegram`** — recibe el `id_token` (JWT) que manda el Login Widget nuevo (Telegram migró de HMAC a OpenID Connect — confirmado leyendo `core.telegram.org/widgets/login` en esta sesión). Verifica la firma contra las claves públicas de `https://oauth.telegram.org/.well-known/jwks.json` (RS256), y valida `iss == "https://oauth.telegram.org"`, `aud == <bot_id>` (la parte numérica antes de los dos puntos en `BOT_TOKEN`), y que no esté expirado. El JWT trae `id` (telegram_id), `name`, y — pidiendo el scope `phone` al widget — `phone_number` + `phone_number_verified: true`. Busca `User` por `telegram_id == id`; si no existe, devuelve error pidiendo que haga `/start` en el bot primero. Si existe, guarda el `phone_number` verificado directo en el `User` (sin pedírselo de nuevo, sin campo editable — decisión tomada en esta sesión), crea una fila en `WebAuthSession` (token random de 32 bytes, `user_id`, `expires_at = now + 15min`) y devuelve el token al navegador.
+- **`POST /api/auth/telegram`** — recibe el `id_token` (JWT) que manda el Login Widget nuevo (Telegram migró de HMAC a OpenID Connect — confirmado leyendo `core.telegram.org/widgets/login` en esta sesión). Verifica la firma contra las claves públicas de `https://oauth.telegram.org/.well-known/jwks.json` (RS256), y valida `iss == "https://oauth.telegram.org"`, `aud == <bot_id>` (la parte numérica antes de los dos puntos en `BOT_TOKEN`), y que no esté expirado. El JWT trae `id` (telegram_id), `name`, y — pidiendo el scope `phone` al widget — `phone_number` + `phone_number_verified: true`. Busca `User` por `telegram_id == id`; si no existe, devuelve error pidiendo que haga `/start` en el bot primero. Si existe, guarda el `phone_number` verificado directo en el `User` (sin pedírselo de nuevo, sin campo editable — decisión tomada en esta sesión), crea una fila en `WebAuthSession` (token random de 32 bytes, `user_id`, `expires_at = now + 15min`) y devuelve el token al navegador.
 
-- **`POST /checkout`** — recibe `{session_token, pack_index, email}` (el teléfono ya se guardó en `/auth/telegram`, verificado por Telegram — no se vuelve a pedir). Valida que `WebAuthSession` exista y no haya expirado; si expiró, error pidiendo reloguearse. Guarda `email` en el `User`. Arma el `order_number` como `web-{user_id}-{timestamp_unix}`. Llama a Culqi en dos pasos:
+- **`POST /api/checkout`** — recibe `{session_token, pack_index, email}` (el teléfono ya se guardó en `/api/auth/telegram`, verificado por Telegram — no se vuelve a pedir). Valida que `WebAuthSession` exista y no haya expirado; si expiró, error pidiendo reloguearse. Guarda `email` en el `User`. Arma el `order_number` como `web-{user_id}-{timestamp_unix}`. Llama a Culqi en dos pasos:
   1. `POST https://api.culqi.com/v2/orders` con `amount` (en céntimos de sol, del pack elegido), `currency_code: "PEN"`, `description`, `order_number`, `client_details: {first_name, last_name, email, phone_number}` (nombre/apellido se completan con `User.display_name` partido en dos, o el mismo valor repetido si no tiene apellido separado — el bot no distingue nombre/apellido hoy), `expiration_date` (ahora + 30 min), `confirm: false`. Auth: `Authorization: Bearer {CULQI_SECRET_KEY}`.
   2. `PATCH https://api.culqi.com/v2/orders/{id}` con `{"metadata": {"user_id": ..., "tokens": ...}}` — la metadata no se puede mandar en la creación, se confirmó leyendo los tests oficiales del SDK (`tests/test_order.py::test_order_update` en `culqi/culqi-python`).
 
-  Devuelve al navegador la URL de pago que Culqi da en la respuesta de creación de la orden.
+  **Corrección importante (encontrada al escribir el plan):** Culqi no funciona con un link de pago hosteado como Stripe. El pago se completa con el widget **"Culqi Checkout"** embebido en nuestra propia página (`comprar.html`), no con una redirección. `/api/checkout` no devuelve una URL — devuelve `{order_id, public_key, amount, currency}`, y el frontend inicializa el widget con esos datos (`Culqi.settings({..., order: order_id})` + `Culqi.open()`), confirmado contra `docs.culqi.com/es/documentacion/checkout/v4/culqi-checkout/`. Esto requiere una clave pública nueva (`CULQI_PUBLIC_KEY`, no es secreta, se embebe en el JS del navegador — distinta de `CULQI_SECRET_KEY`).
 
-- **`POST /webhooks/culqi`** — recibe el evento `order.status.changed` de Culqi. Del body solo usa el `id` de la orden — el resto no es confiable (Culqi no firma sus webhooks). Llama a `GET https://api.culqi.com/v2/orders/{id}` con `CULQI_SECRET_KEY` para confirmar el estado real y leer la `metadata` (`user_id`, `tokens`) que se guardó en el paso anterior. Si el estado confirmado no es pagado, no hace nada. Si está pagado:
+- **`POST /api/webhooks/culqi`** — recibe el evento `order.status.changed` de Culqi. Del body solo usa el `id` de la orden — el resto no es confiable (Culqi no firma sus webhooks). Llama a `GET https://api.culqi.com/v2/orders/{id}` con `CULQI_SECRET_KEY` para confirmar el estado real y leer la `metadata` (`user_id`, `tokens`) que se guardó en el paso anterior. Si el estado confirmado no es pagado, no hace nada. Si está pagado:
   - Chequea si ya existe un `TokenLedger` con `ref_id == order_id` (deduplicación — mismo patrón que usa `bot/proxy.py` para no procesar un mensaje de Telegram dos veces).
   - Si no existe, acredita vía `bot/db/ledger.py:credit()` (reutilizado tal cual, no se duplica lógica de plata).
   - Manda un mensaje al usuario por la API de Telegram (`sendMessage`) avisando que los tokens se acreditaron.
@@ -74,7 +74,7 @@ class WebAuthSession(Base):
 
 ### 4. Sitio web
 
-**Página nueva `comprar.html`** — mismo sistema visual "Volt" que las otras 4 (mismos tokens de color/tipografía, `.bubble-shape`, `.btn`, misma estructura de header/footer). Contenido: botón oficial de Telegram (Login Widget nuevo, `Telegram.Login.auth` con `scope: ['profile', 'phone']`, manda el `id_token` a `POST /auth/telegram`), selector de pack (100/500/1000 tokens, mismos precios en soles que ya quedaron en `bot/handlers/client.py:TOKEN_PACKS` tras el Task 1), campo de email (el teléfono no se pide — ya viene verificado de Telegram), botón "Pagar" que llama a `POST /checkout` y redirige a la URL de Culqi que devuelve.
+**Página nueva `comprar.html`** — mismo sistema visual "Volt" que las otras 4 (mismos tokens de color/tipografía, `.bubble-shape`, `.btn`, misma estructura de header/footer). Contenido: botón oficial de Telegram (Login Widget nuevo, `Telegram.Login.auth` con `scope: ['profile', 'phone']`, manda el `id_token` a `POST /api/auth/telegram`), selector de pack (100/500/1000 tokens, mismos precios en soles que ya quedaron en `bot/pricing.py:TOKEN_PACKS`), campo de email (el teléfono no se pide — ya viene verificado de Telegram). Botón "Pagar" llama a `POST /api/checkout`, que devuelve `{order_id, public_key, amount, currency}`; el frontend carga el script de Culqi Checkout (`https://checkout.culqi.com/js/v4`), llama `Culqi.settings({title, currency, amount, order: order_id})` y `Culqi.open()` — el pago se completa en un modal sobre la misma página, no hay redirección. El resultado llega al callback global `culqi()` que expone la librería.
 
 **Nav de las 4 páginas existentes** (`index.html`, `coaches.html`, `como-funciona.html`, `contacto.html`): un link nuevo "Comprar tokens" → `comprar.html`, en el header y el footer, mismo estilo que los links existentes. El botón "Empezar" del header no cambia — sigue yendo directo a `https://t.me/Coaches_seduccion_bot`.
 
@@ -83,7 +83,7 @@ class WebAuthSession(Base):
 1. Levantar `webapi` local: `uvicorn webapi.main:app --reload`.
 2. `ngrok http <puerto>` → URL pública HTTPS temporal.
 3. BotFather → `/setdomain` con esa URL (necesario para que el Login Widget la acepte — Telegram valida el dominio contra el que está registrado).
-4. CulqiPanel, en modo test (`sk_test_...`): registrar esa misma URL + `/webhooks/culqi` como destino del webhook de la cuenta.
+4. CulqiPanel, en modo test (`sk_test_...`): registrar esa misma URL + `/api/webhooks/culqi` como destino del webhook de la cuenta.
 5. Probar el flujo completo con una tarjeta de test de Culqi — no cobra plata real.
 6. Al deployar a un dominio real, repetir el registro (BotFather + CulqiPanel) apuntando a la URL definitiva.
 
@@ -92,4 +92,5 @@ Costo de esto: gratis (ngrok tier básico, Culqi en modo test, sin cargos reales
 ## Notas para cuando se implemente
 
 - Nombre/apellido para `client_details`: el bot solo guarda `display_name` (un campo libre, no separado en nombre/apellido). Al implementar, decidir cómo partirlo (ej. primera palabra = `first_name`, resto = `last_name`, o repetir el mismo valor en ambos si no tiene espacio) — no se definió una regla exacta en esta sesión.
+- Culqi Checkout: se usa la v4 (`https://checkout.culqi.com/js/v4`), documentada y funcional, aunque `docs.culqi.com` la marca como deprecada a favor de "Checkout Custom" (que exige armar la UI de pago a mano — CSS/layout propios). Se eligió v4 por ser mucho más simple de integrar ahora (un `Culqi.settings()` + `Culqi.open()`, sin UI propia) — si Culqi la da de baja en el futuro, hay que migrar a Checkout Custom. `CULQI_PUBLIC_KEY` es una variable de entorno nueva, no secreta (se embebe en el JS del navegador), distinta de `CULQI_SECRET_KEY`.
 - Verificación del Login Widget: usar `PyJWT[crypto]` (nueva dependencia) con `PyJWKClient` apuntando a `https://oauth.telegram.org/.well-known/jwks.json` para validar el `id_token` (RS256). `aud` esperado es la parte numérica de `BOT_TOKEN` antes de los `:` (el bot ID). Confirmado leyendo `core.telegram.org/widgets/login` en esta sesión — Telegram migró de HMAC a este flujo OIDC.
