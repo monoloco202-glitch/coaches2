@@ -7,14 +7,20 @@ from bot.config import settings
 
 HELP_CLIENT = """Comandos disponibles:
 
-/coaches — Ver lista de coaches disponibles
+/coaches — Ver coaches disponibles (humanos y 🤖 IA)
 /sesion — Ver tu sesión activa
-/cerrar — Cerrar sesión con el coach
+/cerrar — Cerrar la sesión actual
 /comprar — Comprar tokens
 /saldo — Ver tus tokens disponibles
 /help — Mostrar esta ayuda
 
-Mientras tenés una sesión activa, todo lo que escribas se envía al coach."""
+Cómo funciona:
+1. /coaches y elegí un coach
+2. Con coach IA 🤖 la sesión arranca al instante; con coach humano esperás que acepte
+3. Escribí tus mensajes — cada mensaje consume tokens
+4. /cerrar cuando termines
+
+No se permite intercambiar números, redes ni datos de contacto."""
 
 HELP_COACH = """Comandos disponibles:
 
@@ -24,7 +30,8 @@ HELP_COACH = """Comandos disponibles:
 /help — Mostrar esta ayuda
 
 Mientras tenés una sesión activa, todo lo que escribas se envía al cliente.
-Mínimo 50 caracteres por mensaje."""
+Mínimo 50 caracteres por mensaje.
+No se permite intercambiar datos de contacto."""
 
 HELP_ADMIN = """Comandos de admin:
 
@@ -65,9 +72,9 @@ async def setup_commands(app) -> None:
     # Default (clientes y no registrados)
     await app.bot.set_my_commands([
         BotCommand("start", "Registrarte"),
-        BotCommand("coaches", "Ver coaches disponibles"),
-        BotCommand("comprar", "Comprar tokens"),
+        BotCommand("coaches", "Ver coaches (humanos y IA)"),
         BotCommand("saldo", "Ver tus tokens"),
+        BotCommand("comprar", "Comprar tokens"),
         BotCommand("sesion", "Ver sesión activa"),
         BotCommand("cerrar", "Cerrar sesión"),
         BotCommand("help", "Ayuda"),
