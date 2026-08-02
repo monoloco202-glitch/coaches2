@@ -64,7 +64,16 @@ async def checkout(payload: CheckoutRequest):
             phone_number=user.phone_number or "",
         )
         order_id = order["id"]
-        await attach_order_metadata(order_id, {"user_id": user.id, "tokens": pack["tokens"]})
+        try:
+            await attach_order_metadata(order_id, {"user_id": user.id, "tokens": pack["tokens"]})
+        except Exception:
+            # La orden ya existe en Culqi pero quedó sin metadata (user_id/tokens).
+            # El webhook de Task 6 no podría reconciliarla, así que no devolvemos
+            # un 200: el frontend nunca debe llamar a Culqi.open() con esta orden.
+            raise HTTPException(
+                status_code=502,
+                detail="No se pudo iniciar el pago. Probá de nuevo.",
+            )
 
     return CheckoutResponse(
         order_id=order_id,
